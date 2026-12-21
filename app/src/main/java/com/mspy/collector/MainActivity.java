@@ -1,14 +1,14 @@
 package com.mspy.collector;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import com.mspy.collector.services.CollectorService;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends Activity {
     private static final int PERM_REQUEST = 100;
     private static final String[] PERMISSIONS = {
         Manifest.permission.READ_SMS,
