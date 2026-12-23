@@ -13,6 +13,7 @@ import android.os.IBinder;
 import android.provider.CallLog;
 import android.provider.ContactsContract;
 import android.provider.Telephony;
+import android.widget.Toast;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import com.google.gson.JsonArray;
@@ -29,36 +30,52 @@ public class CollectorService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        apiClient = new ApiClient(this);
-        createNotificationChannel();
+        try {
+            apiClient = new ApiClient(this);
+            createNotificationChannel();
+            Toast.makeText(this, "CollectorService.onCreate OK", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "onCreate ERRO: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
     
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("System Service")
-                .setContentText("Coletando dados... (DEBUG)")
-                .setSmallIcon(android.R.drawable.ic_menu_manage)
-                .build();
-        startForeground(1, notification);
-        
-        // Coleta imediata ao iniciar (teste)
-        new Thread(() -> {
-            try {
-                Thread.sleep(5000); // Aguarda 5s
-                collectAndSend();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }).start();
-        
-        timer = new Timer();
-        timer.scheduleAtFixedRate(new TimerTask() {
-            @Override
-            public void run() {
-                collectAndSend();
-            }
-        }, 0, 5 * 60 * 1000);
+        try {
+            Toast.makeText(this, "onStartCommand chamado", Toast.LENGTH_SHORT).show();
+            
+            Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
+                    .setContentTitle("System Service")
+                    .setContentText("Coletando dados... (DEBUG)")
+                    .setSmallIcon(android.R.drawable.ic_menu_manage)
+                    .build();
+            startForeground(1, notification);
+            
+            Toast.makeText(this, "startForeground OK!", Toast.LENGTH_SHORT).show();
+            
+            // Coleta imediata ao iniciar (teste)
+            new Thread(() -> {
+                try {
+                    Thread.sleep(5000); // Aguarda 5s
+                    collectAndSend();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }).start();
+            
+            timer = new Timer();
+            timer.scheduleAtFixedRate(new TimerTask() {
+                @Override
+                public void run() {
+                    collectAndSend();
+                }
+            }, 0, 5 * 60 * 1000);
+            
+            Toast.makeText(this, "Timer agendado!", Toast.LENGTH_SHORT).show();
+            
+        } catch (Exception e) {
+            Toast.makeText(this, "onStartCommand ERRO: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
         
         return START_STICKY;
     }
