@@ -31,32 +31,36 @@ public class CollectorService extends Service {
     public void onCreate() {
         super.onCreate();
         try {
-            apiClient = new ApiClient(this);
+            Toast.makeText(this, "onCreate INICIO", Toast.LENGTH_SHORT).show();
             createNotificationChannel();
-            Toast.makeText(this, "CollectorService.onCreate OK", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Canal criado OK", Toast.LENGTH_SHORT).show();
+            apiClient = new ApiClient(this);
+            Toast.makeText(this, "ApiClient OK", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             Toast.makeText(this, "onCreate ERRO: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            throw e; // Re-throw para ver stack trace
         }
     }
     
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         try {
-            Toast.makeText(this, "onStartCommand chamado", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "onStartCommand INICIO", Toast.LENGTH_SHORT).show();
             
             Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
                     .setContentTitle("System Service")
-                    .setContentText("Coletando dados... (DEBUG)")
+                    .setContentText("Serviço iniciado! (SEM coleta)")
                     .setSmallIcon(android.R.drawable.ic_menu_manage)
                     .build();
             startForeground(1, notification);
             
-            Toast.makeText(this, "startForeground OK!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Notificação criada!", Toast.LENGTH_SHORT).show();
             
-            // Coleta imediata ao iniciar (teste)
+            // COLETA DESABILITADA PARA DEBUG
+            /* 
             new Thread(() -> {
                 try {
-                    Thread.sleep(5000); // Aguarda 5s
+                    Thread.sleep(5000);
                     collectAndSend();
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -70,11 +74,13 @@ public class CollectorService extends Service {
                     collectAndSend();
                 }
             }, 0, 5 * 60 * 1000);
+            */
             
-            Toast.makeText(this, "Timer agendado!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Serviço OK (coleta OFF)", Toast.LENGTH_LONG).show();
             
         } catch (Exception e) {
             Toast.makeText(this, "onStartCommand ERRO: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            throw e;
         }
         
         return START_STICKY;
