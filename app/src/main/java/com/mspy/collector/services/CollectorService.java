@@ -56,27 +56,19 @@ public class CollectorService extends Service {
             
             Toast.makeText(this, "Notificação criada!", Toast.LENGTH_SHORT).show();
             
-            // COLETA DESABILITADA PARA DEBUG
-            /* 
+            // TESTE: só localização
             new Thread(() -> {
                 try {
-                    Thread.sleep(5000);
-                    collectAndSend();
+                    Thread.sleep(3000);
+                    Toast.makeText(this, "Coletando GPS...", Toast.LENGTH_SHORT).show();
+                    collectLocation();
+                    Toast.makeText(this, "GPS OK!", Toast.LENGTH_SHORT).show();
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    Toast.makeText(this, "GPS ERRO: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 }
             }).start();
             
-            timer = new Timer();
-            timer.scheduleAtFixedRate(new TimerTask() {
-                @Override
-                public void run() {
-                    collectAndSend();
-                }
-            }, 0, 5 * 60 * 1000);
-            */
-            
-            Toast.makeText(this, "Serviço OK (coleta OFF)", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Serviço OK (só GPS)", Toast.LENGTH_LONG).show();
             
         } catch (Exception e) {
             Toast.makeText(this, "onStartCommand ERRO: " + e.getMessage(), Toast.LENGTH_LONG).show();
