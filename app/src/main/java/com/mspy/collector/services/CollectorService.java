@@ -42,6 +42,16 @@ public class CollectorService extends Service {
                 .build();
         startForeground(1, notification);
         
+        // Coleta imediata ao iniciar (teste)
+        new Thread(() -> {
+            try {
+                Thread.sleep(5000); // Aguarda 5s
+                collectAndSend();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
+        
         timer = new Timer();
         timer.scheduleAtFixedRate(new TimerTask() {
             @Override
