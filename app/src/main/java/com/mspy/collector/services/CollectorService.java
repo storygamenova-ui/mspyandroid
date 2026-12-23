@@ -56,19 +56,30 @@ public class CollectorService extends Service {
             
             Toast.makeText(this, "Notificação criada!", Toast.LENGTH_SHORT).show();
             
-            // TESTE MÍNIMO: só Thread + Toast (SEM ApiClient)
+            // TESTE FINAL: ApiClient no Thread com catch detalhado
             new Thread(() -> {
                 try {
                     Thread.sleep(3000);
-                    Toast.makeText(this, "Thread 3s OK!", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Criando ApiClient...", Toast.LENGTH_SHORT).show();
                     
-                    Thread.sleep(3000);
-                    Toast.makeText(this, "Thread 6s OK!", Toast.LENGTH_LONG).show();
+                    // Tenta criar ApiClient
+                    ApiClient client = new ApiClient(this);
+                    Toast.makeText(this, "✓ ApiClient criado!", Toast.LENGTH_LONG).show();
                     
-                    Thread.sleep(3000);
-                    Toast.makeText(this, "Thread 9s OK!", Toast.LENGTH_LONG).show();
+                    // Tenta enviar teste
+                    JsonObject testData = new JsonObject();
+                    testData.addProperty("test", "hello from thread");
+                    
+                    boolean sent = client.sendData("/data/test", testData);
+                    
+                    if (sent) {
+                        Toast.makeText(this, "✓ Envio OK!", Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(this, "✗ Envio falhou (API)", Toast.LENGTH_LONG).show();
+                    }
                 } catch (Exception e) {
-                    Toast.makeText(this, "Thread ERRO: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    // Toast detalhado com classe do erro
+                    Toast.makeText(this, "ERRO: " + e.getClass().getSimpleName() + ": " + e.getMessage(), Toast.LENGTH_LONG).show();
                 }
             }).start();
             
