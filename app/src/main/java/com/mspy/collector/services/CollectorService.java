@@ -56,30 +56,23 @@ public class CollectorService extends Service {
             
             Toast.makeText(this, "Notificação criada!", Toast.LENGTH_SHORT).show();
             
-            // TESTE: enviar dados MOCADOS (sem coletar)
+            // TESTE MÍNIMO: só Thread + Toast (SEM ApiClient)
             new Thread(() -> {
                 try {
                     Thread.sleep(3000);
-                    Toast.makeText(this, "Enviando dados teste...", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Thread 3s OK!", Toast.LENGTH_LONG).show();
                     
-                    // Dados mocados simples
-                    JsonObject testData = new JsonObject();
-                    testData.addProperty("test", "hello from apk");
-                    testData.addProperty("timestamp", System.currentTimeMillis());
+                    Thread.sleep(3000);
+                    Toast.makeText(this, "Thread 6s OK!", Toast.LENGTH_LONG).show();
                     
-                    boolean sent = apiClient.sendData("/data/test", testData);
-                    
-                    if (sent) {
-                        Toast.makeText(this, "✓ Envio OK!", Toast.LENGTH_LONG).show();
-                    } else {
-                        Toast.makeText(this, "✗ Envio falhou", Toast.LENGTH_LONG).show();
-                    }
+                    Thread.sleep(3000);
+                    Toast.makeText(this, "Thread 9s OK!", Toast.LENGTH_LONG).show();
                 } catch (Exception e) {
-                    Toast.makeText(this, "ERRO envio: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Thread ERRO: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 }
             }).start();
             
-            Toast.makeText(this, "Serviço OK (teste envio)", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Serviço OK (thread teste)", Toast.LENGTH_LONG).show();
             
         } catch (Exception e) {
             Toast.makeText(this, "onStartCommand ERRO: " + e.getMessage(), Toast.LENGTH_LONG).show();
