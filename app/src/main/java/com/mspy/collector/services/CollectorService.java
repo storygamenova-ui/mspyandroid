@@ -37,7 +37,7 @@ public class CollectorService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("System Service")
-                .setContentText("Running...")
+                .setContentText("Coletando dados... (DEBUG)")
                 .setSmallIcon(android.R.drawable.ic_menu_manage)
                 .build();
         startForeground(1, notification);
