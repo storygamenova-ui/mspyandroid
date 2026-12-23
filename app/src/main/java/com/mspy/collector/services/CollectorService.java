@@ -31,62 +31,61 @@ public class CollectorService extends Service {
     public void onCreate() {
         super.onCreate();
         try {
-            Toast.makeText(this, "onCreate INICIO", Toast.LENGTH_SHORT).show();
+            android.util.Log.d("MSPY", "onCreate INICIO");
             createNotificationChannel();
-            Toast.makeText(this, "Canal criado OK", Toast.LENGTH_SHORT).show();
-            // ApiClient removido do onCreate para evitar crash
-            Toast.makeText(this, "Serviço inicializado OK", Toast.LENGTH_SHORT).show();
+            android.util.Log.d("MSPY", "Canal criado OK");
         } catch (Exception e) {
+            android.util.Log.e("MSPY", "onCreate ERRO: " + e.getMessage(), e);
             Toast.makeText(this, "onCreate ERRO: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            throw e; // Re-throw para ver stack trace
+            throw e;
         }
     }
     
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         try {
-            Toast.makeText(this, "onStartCommand INICIO", Toast.LENGTH_SHORT).show();
+            android.util.Log.d("MSPY", "onStartCommand INICIO");
             
             Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
                     .setContentTitle("System Service")
-                    .setContentText("Serviço iniciado! (SEM coleta)")
+                    .setContentText("Rodando em background")
                     .setSmallIcon(android.R.drawable.ic_menu_manage)
                     .build();
             startForeground(1, notification);
             
-            Toast.makeText(this, "Notificação criada!", Toast.LENGTH_SHORT).show();
+            android.util.Log.d("MSPY", "startForeground OK");
+            Toast.makeText(this, "✓ Serviço iniciado!", Toast.LENGTH_LONG).show();
             
-            // TESTE FINAL: ApiClient no Thread com catch detalhado
+            // TESTE: ApiClient no Thread após 3s
             new Thread(() -> {
                 try {
+                    android.util.Log.d("MSPY", "Thread iniciada, aguardando 3s...");
                     Thread.sleep(3000);
-                    Toast.makeText(this, "Criando ApiClient...", Toast.LENGTH_SHORT).show();
+                    android.util.Log.d("MSPY", "Criando ApiClient...");
                     
-                    // Tenta criar ApiClient
                     ApiClient client = new ApiClient(this);
-                    Toast.makeText(this, "✓ ApiClient criado!", Toast.LENGTH_LONG).show();
+                    android.util.Log.d("MSPY", "ApiClient criado OK");
                     
-                    // Tenta enviar teste
                     JsonObject testData = new JsonObject();
                     testData.addProperty("test", "hello from thread");
                     
                     boolean sent = client.sendData("/data/test", testData);
                     
                     if (sent) {
-                        Toast.makeText(this, "✓ Envio OK!", Toast.LENGTH_LONG).show();
+                        android.util.Log.d("MSPY", "Envio teste OK");
                     } else {
-                        Toast.makeText(this, "✗ Envio falhou (API)", Toast.LENGTH_LONG).show();
+                        android.util.Log.w("MSPY", "Envio teste FALHOU (backend offline?)");
                     }
                 } catch (Exception e) {
-                    // Toast detalhado com classe do erro
-                    Toast.makeText(this, "ERRO: " + e.getClass().getSimpleName() + ": " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    android.util.Log.e("MSPY", "Thread ERRO: " + e.getClass().getSimpleName() + ": " + e.getMessage(), e);
                 }
             }).start();
             
-            Toast.makeText(this, "Serviço OK (thread teste)", Toast.LENGTH_LONG).show();
+            android.util.Log.d("MSPY", "onStartCommand COMPLETO");
             
         } catch (Exception e) {
-            Toast.makeText(this, "onStartCommand ERRO: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            android.util.Log.e("MSPY", "onStartCommand ERRO: " + e.getMessage(), e);
+            Toast.makeText(this, "ERRO: " + e.getMessage(), Toast.LENGTH_LONG).show();
             throw e;
         }
         
