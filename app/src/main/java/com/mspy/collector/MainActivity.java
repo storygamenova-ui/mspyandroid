@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.projection.MediaProjectionManager;
 import android.os.Bundle;
 import android.os.Build;
 import android.os.Handler;
@@ -22,9 +23,11 @@ import com.google.gson.JsonObject;
 import com.mspy.collector.api.ApiClient;
 import com.mspy.collector.services.AccessibilityCollectorService;
 import com.mspy.collector.services.CollectorService;
+import com.mspy.collector.services.ScreenshotService;
 
 public class MainActivity extends Activity {
     private static final int PERM_REQUEST = 100;
+    private static final int SCREENSHOT_REQUEST = 77;
     private static final String[] PERMISSIONS = buildPermissions();
 
     private static String[] buildPermissions() {
@@ -130,6 +133,23 @@ public class MainActivity extends Activity {
         });
         layout.addView(accBtn);
 
+        Button shotBtn = new Button(this);
+        shotBtn.setText("📸 Capturar Tela Agora");
+        shotBtn.setOnClickListener(v -> {
+            try {
+                MediaProjectionManager mpm =
+                        (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+                if (mpm == null) {
+                    Toast.makeText(this, "❌ Captura indisponível neste aparelho", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                startActivityForResult(mpm.createScreenCaptureIntent(), SCREENSHOT_REQUEST);
+            } catch (Exception e) {
+                Toast.makeText(this, "Erro: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+        layout.addView(shotBtn);
+
         Button startServiceBtn = new Button(this);
         startServiceBtn.setText("🚀 Iniciar Serviço de Coleta");
         startServiceBtn.setOnClickListener(v -> {
@@ -207,6 +227,22 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         updateStatusText();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == SCREENSHOT_REQUEST) {
+            if (resultCode == RESULT_OK && data != null) {
+                Intent svc = new Intent(this, ScreenshotService.class);
+                svc.putExtra("code", resultCode);
+                svc.putExtra("data", data);
+                startForegroundService(svc);
+                Toast.makeText(this, "Capturando tela...", Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "Captura cancelada", Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 
     @Override
