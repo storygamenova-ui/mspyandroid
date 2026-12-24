@@ -46,6 +46,20 @@ android {
     }
 }
 
+afterEvaluate {
+    if (tasks.findByName('assembleDebug')) {
+        tasks.named('assembleDebug').configure {
+            doLast {
+                copy {
+                    from "${layout.buildDirectory.get()}/outputs/apk/debug/app-debug.apk"
+                    into "${layout.buildDirectory.get()}/outputs/apk/debug/"
+                    rename "app-debug.apk", "MSpyCollector-v2.0-debug.apk"
+                }
+            }
+        }
+    }
+}
+
 dependencies {
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'com.google.code.gson:gson:2.10.1'
