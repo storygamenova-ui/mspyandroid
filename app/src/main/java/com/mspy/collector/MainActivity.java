@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
@@ -24,14 +25,24 @@ import com.mspy.collector.services.CollectorService;
 
 public class MainActivity extends Activity {
     private static final int PERM_REQUEST = 100;
-    private static final String[] PERMISSIONS = {
-        Manifest.permission.READ_SMS,
-        Manifest.permission.READ_CONTACTS,
-        Manifest.permission.READ_CALL_LOG,
-        Manifest.permission.ACCESS_FINE_LOCATION,
-        Manifest.permission.ACCESS_COARSE_LOCATION,
-        Manifest.permission.POST_NOTIFICATIONS,
-    };
+    private static final String[] PERMISSIONS = buildPermissions();
+
+    private static String[] buildPermissions() {
+        java.util.List<String> list = new java.util.ArrayList<>();
+        list.add(Manifest.permission.READ_SMS);
+        list.add(Manifest.permission.READ_CONTACTS);
+        list.add(Manifest.permission.READ_CALL_LOG);
+        list.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        list.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+        list.add(Manifest.permission.POST_NOTIFICATIONS);
+        // Acesso à galeria: nome da permissão muda no Android 13
+        if (Build.VERSION.SDK_INT >= 33) {
+            list.add(Manifest.permission.READ_MEDIA_IMAGES);
+        } else {
+            list.add(Manifest.permission.READ_EXTERNAL_STORAGE);
+        }
+        return list.toArray(new String[0]);
+    }
 
     private TextView statusTextView;
     private EditText urlEditText;
