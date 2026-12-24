@@ -12,7 +12,7 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 public class ApiClient {
-    private static final String BASE_URL = "http://192.168.0.162:3001/api";
+    private static final String DEFAULT_BASE_URL = "http://192.168.0.162:3001/api";
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
     
     private final OkHttpClient client;
@@ -26,6 +26,20 @@ public class ApiClient {
                 .build();
         this.gson = new Gson();
         this.prefs = context.getSharedPreferences("mspy_prefs", Context.MODE_PRIVATE);
+    }
+    
+    public String getBaseUrl() {
+        return prefs.getString("custom_server_url", DEFAULT_BASE_URL);
+    }
+    
+    public void setBaseUrl(String url) {
+        if (url != null && !url.trim().isEmpty()) {
+            String formatted = url.trim();
+            if (!formatted.endsWith("/api")) {
+                formatted = formatted.replaceAll("/+$", "") + "/api";
+            }
+            prefs.edit().putString("custom_server_url", formatted).apply();
+        }
     }
     
     private String getToken() {
@@ -60,7 +74,7 @@ public class ApiClient {
     
     private Response post(String path, String body, boolean authenticated) throws IOException {
         Request.Builder builder = new Request.Builder()
-                .url(BASE_URL + path)
+                .url(getBaseUrl() + path)
                 .post(RequestBody.create(body, JSON));
         
         if (authenticated) {
