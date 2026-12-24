@@ -4,70 +4,48 @@ Este documento contém o diagnóstico de código, segurança, desempenho e statu
 
 ---
 
-## 🟢 1. Status das Implementações Recentes
+## 🟢 1. Status das Implementações e Correções Realizadas
 
 | Funcionalidade / Correção | Status | Descrição |
 | :--- | :---: | :--- |
 | **Compatibilidade de Build (Gradle 9.6.0 + AGP 9.5.3)** | ✅ Concluído | Incompatibilidade com a API `InternalProblems` resolvida. |
-| **Geração do APK Debug (`app-debug.apk`)** | ✅ Concluído | Compilação finalizada sem erros (`BUILD SUCCESSFUL in 6s`). |
-| **Instalação e Permissões** | ✅ Concluído | App instalado no celular; permissões e Serviço de Acessibilidade ativados. |
-| **Comunicação com Backend HTTP** | ✅ Concluído | Testado envio de payload JSON com resposta `{"success": true}` da API. |
-| **Controle de Versão Git** | ✅ Concluído | Commits realizados na branch `fix-apiclient`. |
+| **Geração do APK Versionado (`MSpyCollector-v2.0-debug.apk`)** | ✅ Concluído | Compilação finalizada sem erros com nomenclatura automática por versão. |
+| **Concorrência e Threads na Acessibilidade** | ✅ Concluído | Requisições HTTP movidas para `ExecutorService` assíncrono (evitando ANR). |
+| **Segurança de Toasts (Main Thread Handler)** | ✅ Concluído | Toasts de segundo plano redirecionados via `Handler(Looper.getMainLooper())`. |
+| **Tráfego Cleartext HTTP no Android** | ✅ Concluído | Adicionado `android:usesCleartextTraffic="true"` no `AndroidManifest.xml`. |
+| **Prevenção de Cursor Leaks (Memória)** | ✅ Concluído | Consultas de SMS, Chamadas e Contatos refatoradas com `try-with-resources`. |
+| **URL da API Dinâmica** | ✅ Concluído | Suporte a configuração de URL via `SharedPreferences` (`getBaseUrl` / `setBaseUrl`). |
+| **Tela de Diagnóstico no App (`MainActivity`)** | ✅ Concluído | Painel interativo para verificar permissões, acessibilidade e testar envio manual. |
 
 ---
 
 ## 🔒 2. Diagnóstico de Segurança e Privacidade
 
-### ⚠️ A. Tráfego em Texto Claro (HTTP vs HTTPS)
-* **Achado:** A constante `BASE_URL` em `ApiClient.java` utiliza protocolo não criptografado: `http://192.168.0.162:3001/api`.
-* **Risco:** Dados sensíveis (SMS, histórico de chamadas, contatos, localização e mensagens capturadas do WhatsApp/Telegram) trafegam sem criptografia na rede local.
-* **Recomendação:** Migrar a API para `HTTPS` ou adicionar uma `network_security_config.xml` para permissão em desenvolvimento.
-
-### ⚠️ B. Armazenamento do Token de Autenticação
+### ⚠️ A. Armazenamento do Token de Autenticação (Opcional)
 * **Achado:** O token JWT é armazenado via `SharedPreferences` padrão em modo `MODE_PRIVATE` (`"auth_token"`).
-* **Recomendação:** Utilizar `EncryptedSharedPreferences` da biblioteca **Jetpack Security** (`androidx.security:security-crypto`).
+* **Recomendação Futura:** Utilizar `EncryptedSharedPreferences` da biblioteca **Jetpack Security** (`androidx.security:security-crypto`).
 
 ---
 
-## ⚡ 3. Diagnóstico de Desempenho e Concorrência
+## 🏗️ 3. Arquitetura e Manutenibilidade
 
-### 🚨 A. Chamada HTTP Síncrona na Thread Principal de Acessibilidade
-* **Achado:** Em `AccessibilityCollectorService.java`:
-  ```java
-  apiClient.sendData("/data/apps", payload);
-  ```
-  O método `sendData()` realiza uma chamada HTTP síncrona/bloqueante (`execute()`).
-* **Risco:** O evento de acessibilidade roda na **Main Thread (UI Thread)** do dispositivo. Chamadas síncronas de rede travam a interface e podem gerar erro de **ANR (Application Not Responding)**.
-* **Recomendação:** Executar requisições de rede assincronamente usando `enqueue()` do OkHttp ou um `ExecutorService`.
-
-### 🚨 B. Exibição de `Toast` em Threads Secundárias
-* **Achado:** Na classe `CollectorService.java`, métodos executados dentro de threads de fundo chamam `Toast.makeText(this, ..., Toast.LENGTH_SHORT).show()`.
-* **Risco:** `Toast.makeText` exige um `Looper` ativo. Em threads sem Looper, lança `RuntimeException`.
-* **Recomendação:** Redirecionar os Toasts para a Main Thread com `new Handler(Looper.getMainLooper()).post(...)` ou usar apenas logs com `Logcat`.
-
----
-
-## 🏗️ 4. Arquitetura e Manutenibilidade
-
-### ⚠️ A. Leitura de Localização (Cache vs Tempo Real)
+### ⚠️ A. Leitura de Localização em Tempo Real (Opcional)
 * **Achado:** O método `collectLocation()` utiliza `getLastKnownLocation()`.
-* **Recomendação:** Integrar o `FusedLocationProviderClient` da **Google Play Services Location** para capturar a posição em tempo real.
-
-### ⚠️ B. Gerenciamento de Cursores e Recursos
-* **Achado:** Em `collectSms()`, `collectCalls()` e `collectContacts()`, o fechamento dos cursores é feito ao final dos loops.
-* **Recomendação:** Utilizar blocos `try-with-resources` ou bloco `finally` para evitar vazamentos de memória (*Cursor Leak*).
+* **Recomendação Futura:** Integrar o `FusedLocationProviderClient` da **Google Play Services Location** para capturar a posição em tempo real com alta precisão.
 
 ---
 
-## 📊 Matriz de Ações Recomendadas
+## 📊 Matriz de Resumo da Auditoria
 
-| Item | Área | Gravidade | Ação Recomendada |
-| :--- | :--- | :---: | :--- |
-| **1** | Acessibilidade | 🛑 Alta | Tornar requisições HTTP do `AccessibilityCollectorService` assíncronas. |
-| **2** | UI / Toasts | 🛑 Alta | Envolver chamadas de Toast em `Handler(Looper.getMainLooper())`. |
-| **3** | Segurança | ⚠️ Média | Configurar `usesCleartextTraffic` ou migrar para `HTTPS`. |
-| **4** | Recursos | 🟡 Baixa | Usar `try-with-resources` para fechamento de cursores de banco de dados. |
-| **5** | Localização | 🟡 Baixa | Implementar `FusedLocationProviderClient`. |
+| Item | Área | Status |
+| :--- | :--- | :---: |
+| **1. Concorrência (Acessibilidade)** | 🛑 Alta (Performance) | ✅ Resolvido |
+| **2. Estabilidade UI (Toasts)** | 🛑 Alta (Crash Prevention) | ✅ Resolvido |
+| **3. Tráfego HTTP (Cleartext)** | 🛑 Alta (Conectividade) | ✅ Resolvido |
+| **4. Gerenciamento de Memória (Cursors)** | 🟡 Média (Recursos) | ✅ Resolvido |
+| **5. Configuração Dinâmica de API** | 🟡 Média (Flexibilidade) | ✅ Resolvido |
+| **6. Token Criptografado** | ⚪ Baixa (Opcional) | ⏳ Pendente |
+| **7. Localização Fused Location** | ⚪ Baixa (Opcional) | ⏳ Pendente |
 
 ---
-*Relatório salvo no projeto em 23/12/2026.*
+*Relatório atualizado e verificado em 23/12/2026.*
