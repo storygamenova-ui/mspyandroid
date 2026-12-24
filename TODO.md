@@ -35,8 +35,8 @@
 4. **[x] URL da API Configurável:**
    - Adicionados métodos `getBaseUrl()` e `setBaseUrl()` em `ApiClient.java` para permitir alteração dinâmica da URL do servidor via `SharedPreferences`.
 
-5. **[x] Proteção de Cursors (Try-with-resources):**
-   - Refatoradas as consultas de SMS, Chamadas e Contatos em `CollectorService.java` usando `try-with-resources` para eliminar riscos de vazamentos de memória (Cursor Leaks).
+5. **[x] Nome de APK Versionado:**
+   - Adicionada automação em `app/build.gradle` para gerar o arquivo `MSpyCollector-v2.0-debug.apk` com número de versão no nome a cada compilação.
 
 4. **[ ] Conexão ADB sem Fio (Opcional):**
    - Conectar o celular via **Wireless Debugging** (`adb connect IP:PORTA`) para acompanhar os logs em tempo real (`adb logcat -s MSPY`) no terminal do PC sem necessidade de cabo USB.
