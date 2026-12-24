@@ -5,5 +5,4 @@
     android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
     android:notificationTimeout="100"
-    android:packageNames="com.whatsapp,org.telegram.messenger,com.instagram.android,com.facebook.orca,com.snapchat.android,com.discord,com.viber.voip,kik.android,jp.naver.line.android"
     android:description="@string/accessibility_description" />
