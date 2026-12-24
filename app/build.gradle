@@ -5,6 +5,7 @@ plugins {
 android {
     namespace 'com.mspy.collector'
     compileSdk 34
+    
     defaultConfig {
         applicationId "com.mspy.collector.v2"
         minSdk 26
@@ -27,11 +28,21 @@ android {
             minifyEnabled false
             signingConfig signingConfigs.debug
         }
+        debug {
+            signingConfig signingConfigs.debug
+        }
     }
     
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+    
+    // Evitar erro de configuração
+    configurations.all {
+        resolutionStrategy {
+            force 'com.squareup.okhttp3:okhttp:4.12.0'
+        }
     }
 }
 
