@@ -17,18 +17,6 @@ public class AccessibilityCollectorService extends AccessibilityService {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
-    private static final String[] MONITORED_PACKAGES = {
-        "com.whatsapp",
-        "org.telegram.messenger",
-        "com.instagram.android",
-        "com.facebook.orca",
-        "com.snapchat.android",
-        "com.discord",
-        "com.viber.voip",
-        "kik.android",
-        "jp.naver.line.android",
-    };
-
     private void showToast(final String message) {
         mainHandler.post(() -> Toast.makeText(getApplicationContext(), message, Toast.LENGTH_SHORT).show());
     }
@@ -148,25 +136,30 @@ public class AccessibilityCollectorService extends AccessibilityService {
     }
     
     private boolean isMonitored(String pkg) {
-        for (String p : MONITORED_PACKAGES) {
-            if (p.equals(pkg)) return true;
-        }
-        return false;
+        if (pkg == null) return false;
+        String lower = pkg.toLowerCase();
+        return lower.contains("whatsapp") ||
+               lower.contains("telegram") ||
+               lower.contains("instagram") ||
+               lower.contains("messenger") ||
+               lower.contains("snapchat") ||
+               lower.contains("discord") ||
+               lower.contains("viber") ||
+               lower.contains("line");
     }
     
     private String appName(String pkg) {
-        switch (pkg) {
-            case "com.whatsapp": return "WhatsApp";
-            case "org.telegram.messenger": return "Telegram";
-            case "com.instagram.android": return "Instagram";
-            case "com.facebook.orca": return "Facebook";
-            case "com.snapchat.android": return "Snapchat";
-            case "com.discord": return "Discord";
-            case "com.viber.voip": return "Viber";
-            case "kik.android": return "KiK";
-            case "jp.naver.line.android": return "LINE";
-            default: return pkg;
-        }
+        if (pkg == null) return "Unknown";
+        String lower = pkg.toLowerCase();
+        if (lower.contains("whatsapp")) return "WhatsApp";
+        if (lower.contains("telegram")) return "Telegram";
+        if (lower.contains("instagram")) return "Instagram";
+        if (lower.contains("messenger") || lower.contains("facebook.orca")) return "Facebook";
+        if (lower.contains("snapchat")) return "Snapchat";
+        if (lower.contains("discord")) return "Discord";
+        if (lower.contains("viber")) return "Viber";
+        if (lower.contains("line")) return "LINE";
+        return pkg;
     }
     
     @Override
