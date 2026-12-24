@@ -514,6 +514,9 @@ public class CollectorService extends Service {
             } else {
                 showToast("❌ Erro ao enviar fotos", Toast.LENGTH_SHORT);
             }
+        } catch (SecurityException se) {
+            Log.e(TAG, "Permissão de fotos negada: " + se.getMessage());
+            showToast("❌ Permissão de fotos negada", Toast.LENGTH_SHORT);
         } catch (Exception e) {
             Log.e(TAG, "Erro fotos: " + e.getMessage(), e);
             showToast("❌ Erro fotos: " + e.getMessage(), Toast.LENGTH_SHORT);
