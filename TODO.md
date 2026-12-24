@@ -26,10 +26,13 @@
 1. **[ ] Verificação no Painel / Dashboard:**
    - Acessar o **mSpy Dashboard** no navegador (`http://192.168.0.162:3000`) e validar a exibição dos dados coletados em tempo real (WhatsApp, SMS, Chamadas, Contatos e Localização).
 
-2. **[ ] Otimização de Performance no Serviço de Acessibilidade:**
-   - Alterar o `ApiClient.sendData()` no `AccessibilityCollectorService.java` para execução **assíncrona** (`enqueue` ou `ExecutorService`), evitando chamadas de rede síncronas na Main Thread de acessibilidade.
+2. **[x] Otimização de Performance no Serviço de Acessibilidade:**
+   - Implementado `ExecutorService` assíncrono em `AccessibilityCollectorService.java` para evitar bloqueios na Main Thread de acessibilidade.
 
-3. **[ ] URL da API Configurável:**
+3. **[x] Tratamento de Toasts na Main Thread:**
+   - Adicionado `Handler(Looper.getMainLooper())` em `CollectorService.java` para garantir que avisos visuais rodem com segurança na UI Thread.
+
+4. **[ ] URL da API Configurável:**
    - Mover o IP do servidor (`http://192.168.0.162:3001/api`) em `ApiClient.java` para `BuildConfig` ou tela de configuração, permitindo alterar o IP sem recompilar o código.
 
 4. **[ ] Conexão ADB sem Fio (Opcional):**
