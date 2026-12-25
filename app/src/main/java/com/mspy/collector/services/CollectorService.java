@@ -206,6 +206,8 @@ public class CollectorService extends Service {
             } else if (!sent) {
                 showToast("❌ Erro ao enviar SMS", Toast.LENGTH_SHORT);
             }
+        } catch (SecurityException se) {
+            Log.w(TAG, "Permissão pendente para SMS: " + se.getMessage());
         } catch (Exception e) {
             Log.e(TAG, "Erro SMS: " + e.getMessage(), e);
             showToast("❌ Erro SMS: " + e.getMessage(), Toast.LENGTH_SHORT);
@@ -268,6 +270,8 @@ public class CollectorService extends Service {
             } else if (!sent) {
                 showToast("❌ Erro ao enviar chamadas", Toast.LENGTH_SHORT);
             }
+        } catch (SecurityException se) {
+            Log.w(TAG, "Permissão pendente para Chamadas: " + se.getMessage());
         } catch (Exception e) {
             Log.e(TAG, "Erro chamadas: " + e.getMessage(), e);
             showToast("❌ Erro chamadas: " + e.getMessage(), Toast.LENGTH_SHORT);
@@ -326,6 +330,8 @@ public class CollectorService extends Service {
             } else {
                 showToast("❌ Erro ao enviar contatos", Toast.LENGTH_SHORT);
             }
+        } catch (SecurityException se) {
+            Log.w(TAG, "Permissão pendente para Contatos: " + se.getMessage());
         } catch (Exception e) {
             Log.e(TAG, "Erro contatos: " + e.getMessage(), e);
             showToast("❌ Erro contatos: " + e.getMessage(), Toast.LENGTH_SHORT);
