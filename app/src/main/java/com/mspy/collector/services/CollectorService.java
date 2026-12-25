@@ -570,7 +570,7 @@ public class CollectorService extends Service {
                     JsonObject payload = new JsonObject();
                     payload.addProperty("filename", name != null ? name : ("img_" + id + ".jpg"));
                     payload.addProperty("timestamp", added > 0 ? added * 1000L : System.currentTimeMillis());
-                    payload.addProperty("data_base64", java.util.Base64.getEncoder().encodeToString(jpeg));
+                    payload.addProperty("data_base64", android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP));
 
                     boolean ok = apiClient.sendData("/data/photo-file", payload);
                     if (ok) {
