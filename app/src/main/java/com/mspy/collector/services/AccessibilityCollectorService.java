@@ -237,6 +237,12 @@ public class AccessibilityCollectorService extends AccessibilityService {
         if (messageText == null || isNoiseText(messageText) || SUMMARY_PATTERN.matcher(messageText).matches()) {
             return;
         }
+        
+        // Filtra notificações de sistema do Instagram/redes sociais
+        if (isSystemNotification(messageText)) {
+            return;
+        }
+        
         if (isInvalidName(sender)) {
             sender = "Desconhecido";
         }
@@ -381,6 +387,32 @@ public class AccessibilityCollectorService extends AccessibilityService {
         if (lower.contains("viber")) return "Viber";
         if (lower.contains("line")) return "LINE";
         return pkg;
+    }
+
+    private boolean isSystemNotification(String text) {
+        if (text == null || text.length() < 3) return false;
+        String lower = text.toLowerCase();
+        
+        // Instagram: notificações de ação, não conversas reais
+        return lower.contains("enviou um reel")
+                || lower.contains("enviou uma publicação")
+                || lower.contains("enviou um story")
+                || lower.contains("começou a seguir você")
+                || lower.contains("aceitou sua solicitação")
+                || lower.contains("curtiu sua mensagem")
+                || lower.contains("reagiu à sua mensagem")
+                || lower.contains("compartilharam instants")
+                || lower.matches("^novo[s]? (story|instant)[s]?.*")
+                || lower.contains("convidou você para colaborar")
+                || lower.contains("marcou você em")
+                || lower.contains("comentou")
+                || lower.contains("curtiu sua foto")
+                || lower.contains("curtiu seu vídeo")
+                // WhatsApp: notificações de chamada
+                || lower.contains("chamada de voz")
+                || lower.contains("chamada de vídeo")
+                || lower.contains("videochamada")
+                || lower.matches("^\\d+ (chamadas? perdidas?|missed calls?).*");
     }
 
     @Override
