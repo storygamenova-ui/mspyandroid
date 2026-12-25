@@ -1,0 +1,6 @@
+[
+    {
+        "merged": "com.mspy.collector.app-merged_res-20:/xml_accessibility_service_config.xml.flat",
+        "source": "com.mspy.collector.app-main-21:/xml/accessibility_service_config.xml"
+    }
+]

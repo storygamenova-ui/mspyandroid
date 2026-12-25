@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.mspy.collector.app-mergeDebugResources-24:/values-land/values-land.xml",
+            "map": [
+                {
+                    "source": "E:\\.gradle\\caches\\9.6.0\\transforms\\b72e375ae54a604eaa5df66f4d076440\\transformed\\appcompat-1.6.1\\res\\values-land\\values-land.xml",
+                    "from": {
+                        "startLines": "2,3,4",
+                        "startColumns": "4,4,4",
+                        "startOffsets": "55,125,196",
+                        "endColumns": "69,70,67",
+                        "endOffsets": "120,191,259"
+                    }
+                }
+            ]
+        }
+    ]
+}
