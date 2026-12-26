@@ -19,14 +19,14 @@ public class AlarmReceiver extends BroadcastReceiver {
         
         // Reinicia o serviço se não estiver rodando
         Intent service = new Intent(context, CollectorService.class);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(service);
-            } catch (Exception e) {
-                Log.e(TAG, "Erro ao iniciar foreground service: " + e.getMessage());
+            } else {
+                context.startService(service);
             }
-        } else {
-            context.startService(service);
+        } catch (Exception e) {
+            Log.w(TAG, "Falha ao iniciar CollectorService no alarme (restrição de background): " + e.getMessage());
         }
         
         // Reagenda o próximo alarme

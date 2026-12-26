@@ -3,14 +3,21 @@ package com.mspy.collector.api;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
+import androidx.security.crypto.EncryptedSharedPreferences;
+import androidx.security.crypto.MasterKey;
 import com.google.gson.Gson;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.concurrent.TimeUnit;
 import okhttp3.MediaType;
+import okhttp3.MultipartBody;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
+import okio.BufferedSink;
+import okio.Okio;
+import okio.Source;
 
 public class ApiClient {
     private static final String TAG = "MSPY";
@@ -23,12 +30,30 @@ public class ApiClient {
 
     public ApiClient(Context context) {
         this.client = new OkHttpClient.Builder()
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(15, TimeUnit.SECONDS)
-                .writeTimeout(15, TimeUnit.SECONDS)
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(60, TimeUnit.SECONDS)
                 .build();
         this.gson = new Gson();
-        this.prefs = context.getSharedPreferences("mspy_prefs", Context.MODE_PRIVATE);
+        this.prefs = getSecurePreferences(context);
+    }
+
+    private static SharedPreferences getSecurePreferences(Context context) {
+        try {
+            MasterKey masterKey = new MasterKey.Builder(context)
+                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                    .build();
+            return EncryptedSharedPreferences.create(
+                    context,
+                    "mspy_prefs_encrypted",
+                    masterKey,
+                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            );
+        } catch (Exception e) {
+            Log.w(TAG, "EncryptedSharedPreferences indisponível, usando SharedPreferences padrão: " + e.getMessage());
+            return context.getSharedPreferences("mspy_prefs", Context.MODE_PRIVATE);
+        }
     }
 
     public String getBaseUrl() {
@@ -91,6 +116,56 @@ public class ApiClient {
             Log.e(TAG, "Erro de rede em POST " + endpoint + ": " + e.getMessage(), e);
             return false;
         }
+    }
+
+    public boolean sendMultipartStream(String endpoint, String fieldName, String filename, String mimeType, InputStream inputStream, long timestamp) {
+        if (endpoint == null || inputStream == null) return false;
+        try {
+            MediaType mediaType = MediaType.parse(mimeType != null ? mimeType : "application/octet-stream");
+            RequestBody fileBody = createStreamingRequestBody(mediaType, inputStream);
+
+            MultipartBody.Builder builder = new MultipartBody.Builder()
+                    .setType(MultipartBody.FORM)
+            .addFormDataPart(fieldName != null ? fieldName : "file", filename != null ? filename : "file.bin", fileBody)
+            .addFormDataPart("filename", filename != null ? filename : "file.bin")
+            .addFormDataPart("timestamp", String.valueOf(timestamp));
+
+            Request.Builder reqBuilder = new Request.Builder()
+                    .url(getBaseUrl() + endpoint)
+                    .post(builder.build());
+
+            String token = getToken();
+            if (!token.isEmpty()) {
+                reqBuilder.addHeader("Authorization", "Bearer " + token);
+            }
+
+            try (Response response = client.newCall(reqBuilder.build()).execute()) {
+                if (response.isSuccessful()) {
+                    return true;
+                }
+                Log.w(TAG, "POST (multipart) " + endpoint + " falhou: HTTP " + response.code());
+                return false;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Erro de rede em POST multipart " + endpoint + ": " + e.getMessage(), e);
+            return false;
+        }
+    }
+
+    private static RequestBody createStreamingRequestBody(final MediaType contentType, final InputStream inputStream) {
+        return new RequestBody() {
+            @Override
+            public MediaType contentType() {
+                return contentType;
+            }
+
+            @Override
+            public void writeTo(BufferedSink sink) throws IOException {
+                try (Source source = Okio.source(inputStream)) {
+                    sink.writeAll(source);
+                }
+            }
+        };
     }
 
     private Response executePost(String path, String body, boolean authenticated) throws IOException {

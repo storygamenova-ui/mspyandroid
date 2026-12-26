@@ -27,11 +27,14 @@ public class CollectorWorker extends Worker {
         Context context = getApplicationContext();
         
         Intent service = new Intent(context, CollectorService.class);
-        
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(service);
-        } else {
-            context.startService(service);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(service);
+            } else {
+                context.startService(service);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "CollectorWorker: falha ao iniciar CollectorService (restrição de background): " + e.getMessage());
         }
         
         return Result.success();

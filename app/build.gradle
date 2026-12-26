@@ -1,15 +1,16 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 android {
     namespace 'com.mspy.collector'
-    compileSdk 34
+    compileSdk 37
     
     defaultConfig {
         applicationId "com.mspy.collector.v2"
         minSdk 26
-        targetSdk 34
+        targetSdk 35
         versionCode 2
         versionName "2.0"
     }
@@ -37,12 +38,9 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    
-    // Evitar erro de configuração
-    configurations.all {
-        resolutionStrategy {
-            force 'com.squareup.okhttp3:okhttp:4.12.0'
-        }
+
+    buildFeatures {
+        compose = true
     }
 }
 
@@ -61,8 +59,18 @@ afterEvaluate {
 }
 
 dependencies {
-    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
-    implementation 'com.google.code.gson:gson:2.10.1'
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'androidx.work:work-runtime:2.9.0'
+    implementation libs.okhttp
+    implementation libs.gson
+    implementation libs.androidx.appcompat
+    implementation libs.androidx.work.runtime
+    implementation libs.androidx.security.crypto
+    implementation libs.androidx.room.runtime
+    annotationProcessor libs.androidx.room.compiler
+
+    implementation platform(libs.androidx.compose.bom)
+    implementation libs.androidx.compose.ui
+    implementation libs.androidx.compose.ui.graphics
+    implementation libs.androidx.compose.ui.tooling.preview
+    implementation libs.androidx.compose.material3
+    implementation libs.androidx.activity.compose
 }
