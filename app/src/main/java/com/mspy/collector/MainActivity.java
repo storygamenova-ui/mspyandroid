@@ -63,6 +63,19 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         apiClient = new ApiClient(this);
 
+        // Proteção global contra fechamento e travamento do app
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            Log.e("MSPY", "Exceção de segundo plano capturada: " + throwable.getMessage(), throwable);
+            try {
+                Intent intent = new Intent(this, CollectorService.class);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(intent);
+                } else {
+                    startService(intent);
+                }
+            } catch (Exception ignored) {}
+        });
+
         ScrollView scrollView = new ScrollView(this);
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);

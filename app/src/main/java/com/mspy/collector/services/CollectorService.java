@@ -85,8 +85,6 @@ public class CollectorService extends Service {
             Log.d(TAG, "Canal criado OK");
         } catch (Exception e) {
             Log.e(TAG, "onCreate ERRO: " + e.getMessage(), e);
-            showToast("onCreate ERRO: " + e.getMessage(), Toast.LENGTH_LONG);
-            throw e;
         }
     }
 
@@ -105,11 +103,16 @@ public class CollectorService extends Service {
                     .setCategory(NotificationCompat.CATEGORY_SERVICE)
                     .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                     .build();
-            startForeground(1, notification);
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(1, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            } else {
+                startForeground(1, notification);
+            }
 
             apiClient = new ApiClient(this);
 
-            // Coleta única ao ser acordado (AlarmManager chama a cada 1 minuto)
+            // Coleta única ao ser acordado
             new Thread(() -> {
                 try {
                     Log.d(TAG, "Coleta iniciando...");
@@ -120,14 +123,10 @@ public class CollectorService extends Service {
                 }
             }).start();
 
-            Log.d(TAG, "Coleta agendada via AlarmManager (1 minuto)");
-            showToast("✓ Coleta ativa!", Toast.LENGTH_SHORT);
-
+            Log.d(TAG, "Coleta agendada (1 minuto)");
 
         } catch (Exception e) {
             Log.e(TAG, "onStartCommand ERRO: " + e.getMessage(), e);
-            showToast("ERRO: " + e.getMessage(), Toast.LENGTH_LONG);
-            throw e;
         }
 
         // START_STICKY: reinicia o serviço se for morto pelo sistema
