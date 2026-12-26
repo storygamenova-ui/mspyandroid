@@ -44,7 +44,6 @@ public class MainActivity extends Activity {
         list.add(Manifest.permission.POST_NOTIFICATIONS);
         list.add(Manifest.permission.READ_CALENDAR);
         list.add(Manifest.permission.ACCESS_WIFI_STATE);
-        // Acesso à galeria: nome da permissão muda no Android 13
         if (Build.VERSION.SDK_INT >= 33) {
             list.add(Manifest.permission.READ_MEDIA_IMAGES);
             list.add(Manifest.permission.READ_MEDIA_VIDEO);
@@ -133,7 +132,7 @@ public class MainActivity extends Activity {
         layout.addView(testBtn);
 
         Button accBtn = new Button(this);
-        accBtn.setText("♿ Ativar Acessibilidade (WhatsApp)");
+        accBtn.setText("♿ Ativar Serviço de Acessibilidade (Mensagens)");
         accBtn.setOnClickListener(v -> {
             Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
             startActivity(intent);
@@ -170,21 +169,32 @@ public class MainActivity extends Activity {
         });
         layout.addView(startServiceBtn);
 
+        addSpace(layout, 25);
+
+        // Card Transparente Informativo
+        TextView disclosureView = new TextView(this);
+        disclosureView.setText("ℹ️ Transparência e Privacidade:\n" +
+                "• Acessibilidade: Utilizada para ler mensagens e notificações de apps suportados (WhatsApp, Telegram, Instagram, etc.).\n" +
+                "• Finalidade: Sincronização em tempo real com o seu painel de controle.\n" +
+                "• Transmissão: Envia os dados para a URL do seu servidor configurada acima.\n" +
+                "• Controle: O serviço pode ser desativado a qualquer momento nas Configurações de Acessibilidade do Android.");
+        disclosureView.setTextSize(12);
+        disclosureView.setTextColor(0xFF666666);
+        disclosureView.setPadding(15, 15, 15, 15);
+        disclosureView.setBackgroundColor(0xFFF5F5F5);
+        layout.addView(disclosureView);
+
         scrollView.addView(layout);
         setContentView(scrollView);
 
         ActivityCompat.requestPermissions(this, PERMISSIONS, PERM_REQUEST);
         
-        // Solicita otimização de bateria automaticamente na primeira execução
         requestBatteryOptimization();
         
-        // Agenda alarmes para garantir execução contínua
         com.mspy.collector.services.AlarmReceiver.scheduleNextAlarm(this);
         
-        // Agenda WorkManager para reiniciar o serviço periodicamente (backup)
         CollectorWorker.schedule(this);
         
-        // Inicia o serviço imediatamente
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 startForegroundService(new Intent(this, CollectorService.class));
@@ -206,7 +216,6 @@ public class MainActivity extends Activity {
                 try {
                     startActivityForResult(intent, BATTERY_OPT_REQUEST);
                 } catch (Exception e) {
-                    // Fallback
                     startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
                 }
             }
@@ -232,7 +241,7 @@ public class MainActivity extends Activity {
 
         StringBuilder sb = new StringBuilder();
         sb.append("• Permissões: ").append(permsOk ? "🟢 Concedidas" : "🔴 Pendentes").append("\n");
-        sb.append("• Acessibilidade: ").append(accessibilityOk ? "🟢 Ativada (WhatsApp OK)" : "🔴 Desativada").append("\n");
+        sb.append("• Acessibilidade: ").append(accessibilityOk ? "🟢 Ativada (Mensagens OK)" : "🔴 Desativada").append("\n");
         sb.append("• Servidor API:\n  ").append(apiClient.getBaseUrl());
 
         if (statusTextView != null) {
