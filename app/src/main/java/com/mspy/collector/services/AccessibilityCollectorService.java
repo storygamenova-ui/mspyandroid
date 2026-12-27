@@ -189,7 +189,7 @@ public class AccessibilityCollectorService extends AccessibilityService {
                     int bottomLimit = (int) (screenHeight * 0.85);
 
                     if (bounds.width() > 0 && bounds.height() > 0 && bounds.top > topLimit && bounds.bottom < bottomLimit) {
-                        String direction = (bounds.left + bounds.right) / 2 > screenMidX ? "outgoing" : "incoming";
+                        String direction = detectDirection(node, screenMidX);
                         sendAppMessage(pkg, sender, msg, direction);
                     }
                 }
@@ -495,6 +495,11 @@ public class AccessibilityCollectorService extends AccessibilityService {
             Rect bounds = new Rect();
             node.getBoundsInScreen(bounds);
             if (bounds.width() > 0) {
+                int screenWidth = screenMidX * 2;
+                boolean nearLeft = bounds.left < screenWidth * 0.22;
+                boolean nearRight = bounds.right > screenWidth * 0.85;
+                if (nearLeft && !nearRight) return "incoming";
+                if (nearRight && !nearLeft) return "outgoing";
                 int centerX = (bounds.left + bounds.right) / 2;
                 return centerX > screenMidX ? "outgoing" : "incoming";
             }
@@ -538,14 +543,27 @@ public class AccessibilityCollectorService extends AccessibilityService {
         String t = text.trim();
         if (t.length() < 2) return true;
         String lower = t.toLowerCase();
-        return lower.equals("whatsapp")
+        if (lower.equals("whatsapp")
                 || lower.equals("whatsapp business")
                 || lower.equals("telegram")
                 || lower.equals("instagram")
                 || lower.equals("messenger")
                 || lower.equals("online")
                 || lower.equals("digitando...")
-                || lower.equals("verificando mensagens novas");
+                || lower.equals("verificando mensagens novas")
+                || lower.equals("ver perfil")
+                || lower.equals("view profile")
+                || lower.equals("responder")) {
+            return true;
+        }
+        // Ignora marcadores isolados de hora/data da UI (ex: "17:17", "ONTEM 23:48", "2 DE NOV. 15:40")
+        if (t.matches("^\\d{1,2}:\\d{2}(\\s?(AM|PM))?$")
+                || lower.matches("^(hoje|ontem|today|yesterday)\\s*,?\\s*\\d{1,2}:\\d{2}(\\s?(am|pm))?$")
+                || lower.matches("^\\d{1,2}\\s+de\\s+[a-zç]{3,}\\.?\\s*,?\\s*\\d{1,2}:\\d{2}$")
+                || lower.matches("^(seg|ter|qua|qui|sex|sáb|sab|dom|mon|tue|wed|thu|fri|sat|sun)\\s*,?\\s*\\d{1,2}:\\d{2}(\\s?(am|pm))?$")) {
+            return true;
+        }
+        return false;
     }
 
     private void sendAppMessage(String pkg, String sender, String messageText, String direction) {
