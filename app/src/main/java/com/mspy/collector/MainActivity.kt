@@ -16,6 +16,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -105,6 +106,7 @@ class MainActivity : ComponentActivity() {
                         isTesting = isTestingApi.value,
                         onTestApi = ::runManualTest,
                         onOpenAccessibility = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                        onOpenNotificationListener = { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
                         onCaptureScreenshot = ::triggerScreenshot,
                         onStartCollector = ::triggerStartService
                     )
@@ -138,11 +140,22 @@ class MainActivity : ComponentActivity() {
         }
 
         val accessibilityOk = isAccessibilityServiceEnabled()
+        val notificationListenerOk = isNotificationListenerEnabled()
         val sb = StringBuilder()
         sb.append("• Permissões: ").append(if (permsOk) "Concedidas" else "Pendentes").append("\n")
         sb.append("• Acessibilidade: ").append(if (accessibilityOk) "Ativada (Mensagens OK)" else "Desativada").append("\n")
+        sb.append("• Acesso a Notificações: ").append(if (notificationListenerOk) "Ativado (2º plano OK)" else "Desativado").append("\n")
         sb.append("• Servidor API: ").append(apiClient.getBaseUrl())
         statusText.value = sb.toString()
+    }
+
+    private fun isNotificationListenerEnabled(): Boolean {
+        return try {
+            val enabledPackages = NotificationManagerCompat.getEnabledListenerPackages(this)
+            enabledPackages.contains(packageName)
+        } catch (e: Exception) {
+            false
+        }
     }
 
     private fun isAccessibilityServiceEnabled(): Boolean {
@@ -280,6 +293,7 @@ fun MainDashboardScreen(
     isTesting: Boolean,
     onTestApi: () -> Unit,
     onOpenAccessibility: () -> Unit,
+    onOpenNotificationListener: () -> Unit,
     onCaptureScreenshot: () -> Unit,
     onStartCollector: () -> Unit
 ) {
@@ -372,6 +386,15 @@ fun MainDashboardScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("♿ Ativar Serviço de Acessibilidade")
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Button(
+            onClick = onOpenNotificationListener,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("🔔 Ativar Acesso às Notificações")
         }
 
         Spacer(modifier = Modifier.height(10.dp))

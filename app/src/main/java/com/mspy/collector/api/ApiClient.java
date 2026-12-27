@@ -2,12 +2,15 @@ package com.mspy.collector.api;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
+import android.provider.Settings;
 import android.util.Log;
 import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
 import com.google.gson.Gson;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
@@ -27,6 +30,9 @@ public class ApiClient {
     private final OkHttpClient client;
     private final Gson gson;
     private final SharedPreferences prefs;
+    private final String deviceUid;
+    private final String deviceModel;
+    private final String deviceOs;
 
     public ApiClient(Context context) {
         this.client = new OkHttpClient.Builder()
@@ -36,6 +42,51 @@ public class ApiClient {
                 .build();
         this.gson = new Gson();
         this.prefs = getSecurePreferences(context);
+        this.deviceUid = resolveDeviceUid(context, this.prefs);
+        String manufacturer = Build.MANUFACTURER != null ? Build.MANUFACTURER.trim() : "";
+        String model = Build.MODEL != null ? Build.MODEL.trim() : "Android Device";
+        this.deviceModel = model.toLowerCase().startsWith(manufacturer.toLowerCase())
+                ? model
+                : (manufacturer + " " + model).trim();
+        this.deviceOs = Build.VERSION.RELEASE != null ? Build.VERSION.RELEASE : "Unknown";
+    }
+
+    private static String resolveDeviceUid(Context context, SharedPreferences prefs) {
+        try {
+            String androidId = Settings.Secure.getString(
+                    context.getContentResolver(),
+                    Settings.Secure.ANDROID_ID
+            );
+            if (androidId != null && !androidId.trim().isEmpty() && !"9774d56d682e549c".equals(androidId)) {
+                return androidId.trim();
+            }
+        } catch (Exception ignored) {
+        }
+        String saved = prefs.getString("device_uid", "");
+        if (saved != null && !saved.isEmpty()) return saved;
+        String generated = UUID.randomUUID().toString();
+        prefs.edit().putString("device_uid", generated).apply();
+        return generated;
+    }
+
+    public String getDeviceUid() {
+        return deviceUid;
+    }
+
+    private void attachDeviceHeaders(Request.Builder builder) {
+        if (deviceUid != null && !deviceUid.isEmpty()) {
+            builder.addHeader("X-Device-UID", deviceUid);
+        }
+        if (deviceModel != null && !deviceModel.isEmpty()) {
+            builder.addHeader("X-Device-Model", deviceModel);
+        }
+        if (deviceOs != null && !deviceOs.isEmpty()) {
+            builder.addHeader("X-Device-OS", deviceOs);
+        }
+        int explicitId = prefs.getInt("device_id", -1);
+        if (explicitId > 0) {
+            builder.addHeader("X-Device-ID", String.valueOf(explicitId));
+        }
     }
 
     private static SharedPreferences getSecurePreferences(Context context) {
@@ -134,6 +185,7 @@ public class ApiClient {
                     .url(getBaseUrl() + endpoint)
                     .post(builder.build());
 
+            attachDeviceHeaders(reqBuilder);
             String token = getToken();
             if (!token.isEmpty()) {
                 reqBuilder.addHeader("Authorization", "Bearer " + token);
@@ -168,11 +220,34 @@ public class ApiClient {
         };
     }
 
+    public String getJson(String endpoint) {
+        if (endpoint == null) return null;
+        try {
+            Request.Builder builder = new Request.Builder()
+                    .url(getBaseUrl() + endpoint)
+                    .get();
+            attachDeviceHeaders(builder);
+            String token = getToken();
+            if (!token.isEmpty()) {
+                builder.addHeader("Authorization", "Bearer " + token);
+            }
+            try (Response response = client.newCall(builder.build()).execute()) {
+                if (response.isSuccessful() && response.body() != null) {
+                    return response.body().string();
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "GET " + endpoint + " falhou: " + e.getMessage());
+        }
+        return null;
+    }
+
     private Response executePost(String path, String body, boolean authenticated) throws IOException {
         Request.Builder builder = new Request.Builder()
                 .url(getBaseUrl() + path)
                 .post(RequestBody.create(body, JSON));
 
+        attachDeviceHeaders(builder);
         String token = getToken();
         if (authenticated && !token.isEmpty()) {
             builder.addHeader("Authorization", "Bearer " + token);
